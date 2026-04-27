@@ -1,10 +1,10 @@
 <?php
 
-class ModelExtensionPaymentColibrixGateway extends Model
+class ModelPaymentColibrixGateway extends Model
 {
     public function getMethod($address, $total)
     {
-        $this->load->language('extension/payment/colibrix_gateway');
+        $this->load->language('payment/colibrix_gateway');
 
         if (!$this->isAvailable($address)) {
             return array();
