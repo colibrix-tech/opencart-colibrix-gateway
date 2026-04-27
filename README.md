@@ -1,6 +1,6 @@
-# Colibrix Gateway for OpenCart 2.3
+# Colibrix Gateway for OpenCart 2.0-2.2
 
-Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
+Payment extension for OpenCart 2.0-2.2 with Colibrix Gateway card and APM checkout.
 
 ## Included flows
 
@@ -28,14 +28,6 @@ Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
    - enabled payment methods
    - pending, paid, and failed order statuses
 5. Enable the extension.
-
-## Local Docker Check
-
-Start a disposable OpenCart 2.3.0.2 shop:
-
-```sh
-docker compose up --build
-```
 
 Then open:
 
