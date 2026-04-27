@@ -29,28 +29,6 @@ Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
    - pending, paid, and failed order statuses
 5. Enable the extension.
 
-## Local Docker Check
-
-Start a disposable OpenCart 2.3.0.2 shop:
-
-```sh
-docker compose up --build
-```
-
-Then open:
-
-- Store: `http://localhost:8080/`
-- Admin: `http://localhost:8080/admin/`
-- Admin login: `admin` / `admin123`
-
-The container downloads OpenCart, installs it against MySQL 5.7, and copies the current plugin files into the shop on every web container start. Install and enable `Colibrix Gateway` under `Extensions -> Payments`.
-
-To reset the local shop and database:
-
-```sh
-docker compose down -v
-```
-
 ## Webhook URL
 
 - OpenCart 2.3: `https://example.com/index.php?route=extension/payment/colibrix_gateway/notify`
