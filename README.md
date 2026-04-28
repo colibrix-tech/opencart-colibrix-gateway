@@ -1,6 +1,6 @@
-# Colibrix Gateway for OpenCart 2.3
+# Colibrix Gateway for OpenCart 3
 
-Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
+Payment extension for OpenCart 3.x with Colibrix Gateway card and APM checkout.
 
 ## Included flows
 
@@ -18,7 +18,7 @@ Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
 ## Install
 
 1. Copy `admin`, `catalog`, and `system` into the OpenCart store root.
-2. In Admin, open `Extensions -> Payments`.
+2. In Admin, open `Extensions -> Extensions -> Payments`.
 3. Install `Colibrix Gateway`.
 4. Open module settings and set:
    - API Base URL
@@ -31,7 +31,7 @@ Payment extension for OpenCart 2.3 with Colibrix Gateway card and APM checkout.
 
 ## Webhook URL
 
-- OpenCart 2.3: `https://example.com/index.php?route=extension/payment/colibrix_gateway/notify`
+- OpenCart 3.x: `https://example.com/index.php?route=extension/payment/colibrix_gateway/notify`
 
 ## Notes
 

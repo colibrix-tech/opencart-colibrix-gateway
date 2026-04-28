@@ -128,7 +128,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
         $this->addOrderHistoryIfChanged(
             (int)$orderInfo['order_id'],
-            (int)$this->config->get('colibrix_gateway_pending_status_id'),
+            (int)$this->getConfigValue('colibrix_gateway_pending_status_id'),
             $this->language->get('text_pending_comment')
         );
 
@@ -156,7 +156,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             }
             $this->addOrderHistoryIfChanged(
                 (int)$orderInfo['order_id'],
-                (int)$this->config->get('colibrix_gateway_failed_status_id'),
+                (int)$this->getConfigValue('colibrix_gateway_failed_status_id'),
                 $this->language->get('text_failed_comment')
             );
             $this->getRepository()->savePayment(array(
@@ -177,7 +177,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         $body = isset($apiResponse['body']) && is_array($apiResponse['body']) ? $apiResponse['body'] : array();
         $gatewayData = $this->getPayloadFactory()->normalizeGatewayResponse($body, $method);
 
-        if (empty($gatewayData['redirect_url']) || !ColibrixGatewayUtil::isAllowedRedirectUrl($gatewayData['redirect_url'], $this->config->get('colibrix_gateway_test_mode'))) {
+        if (empty($gatewayData['redirect_url']) || !ColibrixGatewayUtil::isAllowedRedirectUrl($gatewayData['redirect_url'], $this->getConfigValue('colibrix_gateway_test_mode'))) {
             $this->log('error', 'Gateway response does not contain a valid redirect URL.', array(
                 'order_id' => (int)$orderInfo['order_id'],
                 'method' => $method,
@@ -190,7 +190,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             }
             $this->addOrderHistoryIfChanged(
                 (int)$orderInfo['order_id'],
-                (int)$this->config->get('colibrix_gateway_failed_status_id'),
+                (int)$this->getConfigValue('colibrix_gateway_failed_status_id'),
                 $this->language->get('text_failed_comment')
             );
             $this->getRepository()->savePayment(array(
@@ -278,7 +278,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             return;
         }
 
-        $expected = hash('sha256', $rawBody . trim((string)$this->config->get('colibrix_gateway_signature_key')));
+        $expected = hash('sha256', $rawBody . trim((string)$this->getConfigValue('colibrix_gateway_signature_key')));
         if ($signature === '' || !ColibrixGatewayUtil::hashEquals($expected, $signature)) {
             $this->log('error', 'Webhook signature verification failed.');
             $this->respond(403, 'invalid signature');
@@ -331,7 +331,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
     public function log($level, $message, array $context = array())
     {
-        if ($level === 'debug' && !$this->config->get('colibrix_gateway_debug_mode')) {
+        if ($level === 'debug' && !$this->getConfigValue('colibrix_gateway_debug_mode')) {
             return;
         }
 
@@ -370,11 +370,11 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
     {
         if ($this->apiClient === null) {
             $this->apiClient = new ColibrixGatewayApiClient(
-                $this->config->get('colibrix_gateway_api_base_url'),
-                $this->config->get('colibrix_gateway_api_key'),
-                $this->config->get('colibrix_gateway_signature_key'),
-                $this->config->get('colibrix_gateway_test_mode'),
-                $this->config->get('colibrix_gateway_debug_mode'),
+                $this->getConfigValue('colibrix_gateway_api_base_url'),
+                $this->getConfigValue('colibrix_gateway_api_key'),
+                $this->getConfigValue('colibrix_gateway_signature_key'),
+                $this->getConfigValue('colibrix_gateway_test_mode'),
+                $this->getConfigValue('colibrix_gateway_debug_mode'),
                 array($this, 'log'),
                 'ColibrixGatewayOpenCart2/1.0.0'
             );
@@ -452,7 +452,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         if ($this->isPaymentStatusSuccessful($effectiveStatus)) {
             $this->addOrderHistoryIfChanged(
                 (int)$orderInfo['order_id'],
-                (int)$this->config->get('colibrix_gateway_paid_status_id'),
+                (int)$this->getConfigValue('colibrix_gateway_paid_status_id'),
                 $this->language->get('text_paid_comment')
             );
 
@@ -470,7 +470,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
             $this->addOrderHistoryIfChanged(
                 (int)$orderInfo['order_id'],
-                (int)$this->config->get('colibrix_gateway_failed_status_id'),
+                (int)$this->getConfigValue('colibrix_gateway_failed_status_id'),
                 $this->language->get('text_failed_comment')
             );
 
@@ -480,7 +480,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         if (in_array($effectiveStatus, array('pending', 'new'), true)) {
             $this->addOrderHistoryIfChanged(
                 (int)$orderInfo['order_id'],
-                (int)$this->config->get('colibrix_gateway_pending_status_id'),
+                (int)$this->getConfigValue('colibrix_gateway_pending_status_id'),
                 $this->language->get('text_pending_comment')
             );
         }
@@ -554,7 +554,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
     private function isOrderPaid(array $orderInfo)
     {
         return isset($orderInfo['order_status_id'])
-            && (int)$orderInfo['order_status_id'] === (int)$this->config->get('colibrix_gateway_paid_status_id');
+            && (int)$orderInfo['order_status_id'] === (int)$this->getConfigValue('colibrix_gateway_paid_status_id');
     }
 
     private function isOrderAlreadySuccessful(array $orderInfo)
@@ -607,7 +607,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
         $this->addOrderHistoryIfChanged(
             (int)$orderInfo['order_id'],
-            (int)$this->config->get('colibrix_gateway_failed_status_id'),
+            (int)$this->getConfigValue('colibrix_gateway_failed_status_id'),
             $this->language->get('text_failed_comment')
         );
 
@@ -651,21 +651,21 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
     private function hasRequiredConfiguration()
     {
-        return (bool)$this->config->get('colibrix_gateway_status')
-            && (int)$this->config->get('colibrix_gateway_project_id') > 0
-            && trim((string)$this->config->get('colibrix_gateway_api_base_url')) !== ''
-            && trim((string)$this->config->get('colibrix_gateway_api_key')) !== ''
-            && trim((string)$this->config->get('colibrix_gateway_signature_key')) !== '';
+        return (bool)$this->getConfigValue('colibrix_gateway_status')
+            && (int)$this->getConfigValue('colibrix_gateway_project_id') > 0
+            && trim((string)$this->getConfigValue('colibrix_gateway_api_base_url')) !== ''
+            && trim((string)$this->getConfigValue('colibrix_gateway_api_key')) !== ''
+            && trim((string)$this->getConfigValue('colibrix_gateway_signature_key')) !== '';
     }
 
     private function isMethodEnabled($method)
     {
         if ($method === 'card') {
-            return (bool)$this->config->get('colibrix_gateway_card_enabled');
+            return (bool)$this->getConfigValue('colibrix_gateway_card_enabled');
         }
 
         if ($method === 'apm') {
-            return (bool)$this->config->get('colibrix_gateway_apm_enabled');
+            return (bool)$this->getConfigValue('colibrix_gateway_apm_enabled');
         }
 
         return false;
@@ -674,21 +674,21 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
     private function getMethodTitle($method)
     {
         if ($method === 'card') {
-            $title = trim((string)$this->config->get('colibrix_gateway_card_title'));
+            $title = trim((string)$this->getConfigValue('colibrix_gateway_card_title'));
             return $title !== '' ? $title : $this->language->get('text_card_title');
         }
 
-        $title = trim((string)$this->config->get('colibrix_gateway_apm_title'));
+        $title = trim((string)$this->getConfigValue('colibrix_gateway_apm_title'));
         return $title !== '' ? $title : $this->language->get('text_apm_title');
     }
 
     private function getMethodDescription($method)
     {
         if ($method === 'card') {
-            return trim((string)$this->config->get('colibrix_gateway_card_description'));
+            return trim((string)$this->getConfigValue('colibrix_gateway_card_description'));
         }
 
-        return trim((string)$this->config->get('colibrix_gateway_apm_description'));
+        return trim((string)$this->getConfigValue('colibrix_gateway_apm_description'));
     }
 
     private function getCurrentLanguageCode()
@@ -759,7 +759,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             return $this->load->view('default/template/' . $template, $data);
         }
 
-        return $this->load->view(preg_replace('/\.tpl$/', '', $template), $data);
+        return $this->load->view(preg_replace('/\.(tpl|twig)$/', '', $template), $data);
     }
 
     protected function getRoute()
@@ -782,10 +782,25 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
     protected function getTemplateRoute()
     {
+        if (defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            return 'extension/payment/colibrix_gateway.twig';
+        }
+
         if (defined('VERSION') && version_compare(VERSION, '2.3.0.0', '>=')) {
             return 'extension/payment/colibrix_gateway.tpl';
         }
 
         return 'payment/colibrix_gateway.tpl';
+    }
+
+    private function getConfigValue($key)
+    {
+        $value = $this->config->get($key);
+
+        if (($value === null || $value === '') && defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            $value = $this->config->get('payment_' . (string)$key);
+        }
+
+        return $value;
     }
 }

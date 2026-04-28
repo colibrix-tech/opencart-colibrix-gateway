@@ -103,7 +103,7 @@ class ColibrixGatewayTokenManager
         return hash_hmac(
             'sha256',
             implode('|', array_map('strval', $parts)),
-            trim((string)$this->config->get('colibrix_gateway_signature_key'))
+            trim((string)$this->getConfigValue('colibrix_gateway_signature_key'))
         );
     }
 
@@ -113,5 +113,16 @@ class ColibrixGatewayTokenManager
         $email = isset($orderInfo['email']) ? strtolower(trim((string)$orderInfo['email'])) : '';
 
         return $customerId . ':' . $email;
+    }
+
+    private function getConfigValue($key)
+    {
+        $value = $this->config->get($key);
+
+        if (($value === null || $value === '') && defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            $value = $this->config->get('payment_' . (string)$key);
+        }
+
+        return $value;
     }
 }

@@ -22,9 +22,9 @@ class ColibrixGatewayPayloadFactory
 
         if ($method === 'card') {
             return ColibrixGatewayUtil::filterEmpty(array(
-                'project_id' => (int)$this->config->get('colibrix_gateway_project_id'),
+                'project_id' => (int)$this->getConfigValue('colibrix_gateway_project_id'),
                 'transaction_type' => 'payment',
-                'test' => (bool)$this->config->get('colibrix_gateway_test_mode'),
+                'test' => (bool)$this->getConfigValue('colibrix_gateway_test_mode'),
                 'notification_url' => (string)$notificationUrl,
                 'payment_method' => array(
                     'main_type' => 'bank_card'
@@ -46,9 +46,9 @@ class ColibrixGatewayPayloadFactory
         }
 
         return ColibrixGatewayUtil::filterEmpty(array(
-            'project_id' => (int)$this->config->get('colibrix_gateway_project_id'),
+            'project_id' => (int)$this->getConfigValue('colibrix_gateway_project_id'),
             'transaction_type' => 'payment',
-            'test' => (bool)$this->config->get('colibrix_gateway_test_mode'),
+            'test' => (bool)$this->getConfigValue('colibrix_gateway_test_mode'),
             'notification_url' => (string)$notificationUrl,
             'method' => array(
                 'type' => 'bank_transfer'
@@ -277,5 +277,16 @@ class ColibrixGatewayPayloadFactory
             'address' => $address,
             'phone' => isset($orderInfo['telephone']) ? (string)$orderInfo['telephone'] : ''
         ));
+    }
+
+    private function getConfigValue($key)
+    {
+        $value = $this->config->get($key);
+
+        if (($value === null || $value === '') && defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            $value = $this->config->get('payment_' . (string)$key);
+        }
+
+        return $value;
     }
 }
