@@ -1,0 +1,25 @@
+{% for method in methods %}
+<form action="{{ action }}" method="post" class="colibrix-gateway-form" style="margin-bottom:10px;">
+  <input type="hidden" name="method" value="{{ method.code }}" />
+  <input type="hidden" name="expires" value="{{ method.expires }}" />
+  <input type="hidden" name="nonce" value="{{ method.nonce }}" />
+  <input type="hidden" name="token" value="{{ method.token }}" />
+  {% if method.description %}
+  <p>{{ method.description }}</p>
+  {% endif %}
+  <div class="buttons">
+    <div class="pull-right">
+      <button type="submit" class="btn btn-primary" data-loading-text="{{ text_redirecting }}">
+        {{ method.title }}
+      </button>
+    </div>
+  </div>
+  <div class="clearfix"></div>
+</form>
+{% endfor %}
+<script type="text/javascript"><!--
+$('.colibrix-gateway-form').on('submit', function() {
+  var button = $(this).find('button[type="submit"]');
+  button.button('loading');
+});
+//--></script>

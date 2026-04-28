@@ -19,7 +19,7 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
         $requestMethod = isset($this->request->server['REQUEST_METHOD']) ? $this->request->server['REQUEST_METHOD'] : '';
      
         if (($requestMethod === 'POST') && $this->validate()) {
-            $this->model_setting_setting->editSetting('colibrix_gateway', $this->request->post);
+            $this->saveSettings($this->request->post);
             $this->session->data['success'] = $this->language->get('text_success');
             $this->response->redirect($this->url->link($this->getExtensionListRoute(), $this->tokenQuery() . $this->extensionTypeQuery(), 'SSL'));
             return;
@@ -37,13 +37,13 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
 
         $settings = $this->getDefaultSettings();
         foreach ($settings as $key => $value) {
-            $existing = $this->config->get($key);
+            $existing = $this->getConfigValue($key);
             if ($existing !== null && $existing !== '') {
                 $settings[$key] = $existing;
             }
         }
 
-        $this->model_setting_setting->editSetting('colibrix_gateway', $settings);
+        $this->saveSettings($settings);
     }
 
     public function uninstall()
@@ -53,6 +53,7 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
 
         $this->load->model('setting/setting');
         $this->model_setting_setting->deleteSetting('colibrix_gateway');
+        $this->model_setting_setting->deleteSetting('payment_colibrix_gateway');
     }
 
     protected function buildViewData()
@@ -98,7 +99,7 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             if (isset($this->request->post[$key])) {
                 $data[$key] = $this->request->post[$key];
             } else {
-                $configValue = $this->config->get($key);
+                $configValue = $this->getConfigValue($key);
                 $data[$key] = ($configValue !== null && $configValue !== '') ? $configValue : $default;
             }
         }
@@ -235,9 +236,10 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
 
     protected function tokenQuery()
     {
-        return 'token=' . (isset($this->session->data['token']) ? $this->session->data['token'] : '');
-    }
+        $tokenKey = $this->getAdminTokenKey();
 
+        return $tokenKey . '=' . (isset($this->session->data[$tokenKey]) ? $this->session->data[$tokenKey] : '');
+    }
 
     private function getTemplateRoute()
     {
@@ -245,7 +247,7 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             return $this->templateRoute;
         }
 
-        return preg_replace('/\.tpl$/', '', $this->templateRoute);
+        return preg_replace('/\.(tpl|twig)$/', '', $this->templateRoute);
     }
 
     protected function getRoute()
@@ -259,6 +261,10 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
 
     protected function getExtensionListRoute()
     {
+        if (defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            return 'marketplace/extension';
+        }
+
         if (defined('VERSION') && version_compare(VERSION, '2.3.0.0', '>=')) {
             return 'extension/extension';
         }
@@ -282,5 +288,63 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
         }
 
         return 'payment/colibrix_gateway';
+    }
+
+    private function getAdminTokenKey()
+    {
+        if (defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=')) {
+            return 'user_token';
+        }
+
+        return 'token';
+    }
+
+    protected function getConfigValue($key)
+    {
+        $value = $this->config->get($key);
+
+        if (($value === null || $value === '') && $this->usesOpenCart3PaymentSettings()) {
+            $value = $this->config->get($this->getOpenCart3SettingKey($key));
+        }
+
+        return $value;
+    }
+
+    private function prepareSettingsForSave(array $settings)
+    {
+        if (!$this->usesOpenCart3PaymentSettings()) {
+            return array($settings, array());
+        }
+
+        $paymentSettings = array();
+
+        foreach ($settings as $key => $value) {
+            if (strpos((string)$key, 'colibrix_gateway_') === 0) {
+                $paymentSettings[$this->getOpenCart3SettingKey($key)] = $value;
+            }
+        }
+
+        return array($settings, $paymentSettings);
+    }
+
+    private function usesOpenCart3PaymentSettings()
+    {
+        return defined('VERSION') && version_compare(VERSION, '3.0.0.0', '>=');
+    }
+
+    private function getOpenCart3SettingKey($key)
+    {
+        return 'payment_' . (string)$key;
+    }
+
+    private function saveSettings(array $settings)
+    {
+        list($baseSettings, $paymentSettings) = $this->prepareSettingsForSave($settings);
+
+        $this->model_setting_setting->editSetting('colibrix_gateway', $baseSettings);
+
+        if ($paymentSettings) {
+            $this->model_setting_setting->editSetting('payment_colibrix_gateway', $paymentSettings);
+        }
     }
 }

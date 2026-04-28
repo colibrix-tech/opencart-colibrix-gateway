@@ -1,0 +1,193 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-colibrix-gateway" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa fa-save"></i></button>
+        <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
+      </div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-pencil"></i> {{ text_edit }}</h3>
+      </div>
+      <div class="panel-body">
+        <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-colibrix-gateway" class="form-horizontal">
+          <ul class="nav nav-tabs">
+            <li class="active"><a href="#tab-general" data-toggle="tab">{{ tab_general }}</a></li>
+            <li><a href="#tab-methods" data-toggle="tab">{{ tab_methods }}</a></li>
+            <li><a href="#tab-gateway" data-toggle="tab">{{ tab_gateway }}</a></li>
+            <li><a href="#tab-statuses" data-toggle="tab">{{ tab_statuses }}</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane active" id="tab-general">
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-status">{{ entry_status }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_status" id="input-status" class="form-control">
+                    <option value="1" {% if colibrix_gateway_status %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if not colibrix_gateway_status %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-geo-zone">{{ entry_geo_zone }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_geo_zone_id" id="input-geo-zone" class="form-control">
+                    <option value="0">{{ text_all_zones }}</option>
+                    {% for geo_zone in geo_zones %}
+                    <option value="{{ geo_zone.geo_zone_id }}" {% if geo_zone.geo_zone_id == colibrix_gateway_geo_zone_id %}selected="selected"{% endif %}>{{ geo_zone.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-sort-order">{{ entry_sort_order }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_sort_order" value="{{ colibrix_gateway_sort_order }}" id="input-sort-order" class="form-control" />
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane" id="tab-methods">
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-card-enabled">{{ entry_card_enabled }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_card_enabled" id="input-card-enabled" class="form-control">
+                    <option value="1" {% if colibrix_gateway_card_enabled %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if not colibrix_gateway_card_enabled %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-card-title">{{ entry_card_title }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_card_title" value="{{ colibrix_gateway_card_title }}" id="input-card-title" class="form-control" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-card-description">{{ entry_card_description }}</label>
+                <div class="col-sm-10">
+                  <textarea name="colibrix_gateway_card_description" rows="3" id="input-card-description" class="form-control">{{ colibrix_gateway_card_description }}</textarea>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-apm-enabled">{{ entry_apm_enabled }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_apm_enabled" id="input-apm-enabled" class="form-control">
+                    <option value="1" {% if colibrix_gateway_apm_enabled %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if not colibrix_gateway_apm_enabled %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-apm-title">{{ entry_apm_title }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_apm_title" value="{{ colibrix_gateway_apm_title }}" id="input-apm-title" class="form-control" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-apm-description">{{ entry_apm_description }}</label>
+                <div class="col-sm-10">
+                  <textarea name="colibrix_gateway_apm_description" rows="3" id="input-apm-description" class="form-control">{{ colibrix_gateway_apm_description }}</textarea>
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane" id="tab-gateway">
+              <div class="form-group {% if error_api_base_url %}has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-api-base-url"><span data-toggle="tooltip" title="{{ help_api_base_url }}">{{ entry_api_base_url }}</span></label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_api_base_url" value="{{ colibrix_gateway_api_base_url }}" id="input-api-base-url" class="form-control" />
+                  {% if error_api_base_url %}<div class="text-danger">{{ error_api_base_url }}</div>{% endif %}
+                </div>
+              </div>
+              <div class="form-group {% if error_project_id %}has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-project-id">{{ entry_project_id }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_project_id" value="{{ colibrix_gateway_project_id }}" id="input-project-id" class="form-control" />
+                  {% if error_project_id %}<div class="text-danger">{{ error_project_id }}</div>{% endif %}
+                </div>
+              </div>
+              <div class="form-group {% if error_credentials %}has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-api-key">{{ entry_api_key }}</label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_api_key" value="{{ colibrix_gateway_api_key }}" id="input-api-key" class="form-control" autocomplete="off" />
+                </div>
+              </div>
+              <div class="form-group {% if error_credentials %}has-error{% endif %}">
+                <label class="col-sm-2 control-label" for="input-signature-key">{{ entry_signature_key }}</label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_signature_key" value="{{ colibrix_gateway_signature_key }}" id="input-signature-key" class="form-control" autocomplete="off" />
+                  {% if error_credentials %}<div class="text-danger">{{ error_credentials }}</div>{% endif %}
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-test-mode">{{ entry_test_mode }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_test_mode" id="input-test-mode" class="form-control">
+                    <option value="1" {% if colibrix_gateway_test_mode %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if not colibrix_gateway_test_mode %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-debug-mode"><span data-toggle="tooltip" title="{{ help_debug_mode }}">{{ entry_debug_mode }}</span></label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_debug_mode" id="input-debug-mode" class="form-control">
+                    <option value="1" {% if colibrix_gateway_debug_mode %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if not colibrix_gateway_debug_mode %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane" id="tab-statuses">
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-pending-status">{{ entry_pending_status }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_pending_status_id" id="input-pending-status" class="form-control">
+                    {% for order_status in order_statuses %}
+                    <option value="{{ order_status.order_status_id }}" {% if order_status.order_status_id == colibrix_gateway_pending_status_id %}selected="selected"{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-paid-status">{{ entry_paid_status }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_paid_status_id" id="input-paid-status" class="form-control">
+                    {% for order_status in order_statuses %}
+                    <option value="{{ order_status.order_status_id }}" {% if order_status.order_status_id == colibrix_gateway_paid_status_id %}selected="selected"{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-failed-status">{{ entry_failed_status }}</label>
+                <div class="col-sm-10">
+                  <select name="colibrix_gateway_failed_status_id" id="input-failed-status" class="form-control">
+                    {% for order_status in order_statuses %}
+                    <option value="{{ order_status.order_status_id }}" {% if order_status.order_status_id == colibrix_gateway_failed_status_id %}selected="selected"{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}
