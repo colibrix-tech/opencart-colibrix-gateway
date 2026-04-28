@@ -1,6 +1,6 @@
-# Colibrix Gateway for OpenCart 2.0-2.3
+# Colibrix Gateway for OpenCart 2.0-4.x
 
-Payment extension for OpenCart 2.0-2.3 with Colibrix Gateway card and APM checkout.
+Payment extension for OpenCart 2.0-4.x with Colibrix Gateway card and APM checkout.
 
 ## Included flows
 
@@ -28,10 +28,6 @@ Payment extension for OpenCart 2.0-2.3 with Colibrix Gateway card and APM checko
    - enabled payment methods
    - pending, paid, and failed order statuses
 5. Enable the extension.
-
-## Webhook URL
-
-- OpenCart 2.0-2.3: `https://example.com/index.php?route=extension/payment/colibrix_gateway/notify`
 
 ## Notes
 
