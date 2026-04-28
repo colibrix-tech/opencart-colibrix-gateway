@@ -1,0 +1,189 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="float-end">
+        <button type="submit" form="form-payment" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa-solid fa-save"></i></button>
+        <a href="{{ back }}" data-bs-toggle="tooltip" title="{{ button_back }}" class="btn btn-light"><i class="fa-solid fa-reply"></i></a>
+      </div>
+      <h1>{{ heading_title }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+          <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div id="alert"></div>
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-pencil"></i> {{ text_edit }}</div>
+      <div class="card-body">
+        <form id="form-payment" action="{{ save }}" method="post" data-oc-toggle="ajax">
+          <ul class="nav nav-tabs mb-3">
+            <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-general">{{ tab_general }}</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-methods">{{ tab_methods }}</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-gateway">{{ tab_gateway }}</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-statuses">{{ tab_statuses }}</button></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-general">
+              <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">{{ entry_status }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="payment_colibrix_gateway_status" value="0"/>
+                    <input type="checkbox" name="payment_colibrix_gateway_status" value="1" id="input-status" class="form-check-input"{% if payment_colibrix_gateway_status %} checked{% endif %}/>
+                  </div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-geo-zone" class="col-sm-2 col-form-label">{{ entry_geo_zone }}</label>
+                <div class="col-sm-10">
+                  <select name="payment_colibrix_gateway_geo_zone_id" id="input-geo-zone" class="form-select">
+                    <option value="0">{{ text_all_zones }}</option>
+                    {% for geo_zone in geo_zones %}
+                      <option value="{{ geo_zone.geo_zone_id }}"{% if geo_zone.geo_zone_id == payment_colibrix_gateway_geo_zone_id %} selected{% endif %}>{{ geo_zone.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-sort-order" class="col-sm-2 col-form-label">{{ entry_sort_order }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="payment_colibrix_gateway_sort_order" value="{{ payment_colibrix_gateway_sort_order }}" id="input-sort-order" class="form-control"/>
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane fade" id="tab-methods">
+              <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">{{ entry_card_enabled }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="payment_colibrix_gateway_card_enabled" value="0"/>
+                    <input type="checkbox" name="payment_colibrix_gateway_card_enabled" value="1" class="form-check-input"{% if payment_colibrix_gateway_card_enabled %} checked{% endif %}/>
+                  </div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-card-title" class="col-sm-2 col-form-label">{{ entry_card_title }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="payment_colibrix_gateway_card_title" value="{{ payment_colibrix_gateway_card_title }}" id="input-card-title" class="form-control"/>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-card-description" class="col-sm-2 col-form-label">{{ entry_card_description }}</label>
+                <div class="col-sm-10">
+                  <textarea name="payment_colibrix_gateway_card_description" rows="3" id="input-card-description" class="form-control">{{ payment_colibrix_gateway_card_description }}</textarea>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">{{ entry_apm_enabled }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="payment_colibrix_gateway_apm_enabled" value="0"/>
+                    <input type="checkbox" name="payment_colibrix_gateway_apm_enabled" value="1" class="form-check-input"{% if payment_colibrix_gateway_apm_enabled %} checked{% endif %}/>
+                  </div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-apm-title" class="col-sm-2 col-form-label">{{ entry_apm_title }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="payment_colibrix_gateway_apm_title" value="{{ payment_colibrix_gateway_apm_title }}" id="input-apm-title" class="form-control"/>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-apm-description" class="col-sm-2 col-form-label">{{ entry_apm_description }}</label>
+                <div class="col-sm-10">
+                  <textarea name="payment_colibrix_gateway_apm_description" rows="3" id="input-apm-description" class="form-control">{{ payment_colibrix_gateway_apm_description }}</textarea>
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane fade" id="tab-gateway">
+              <div class="row mb-3">
+                <label for="input-api-base-url" class="col-sm-2 col-form-label">{{ entry_api_base_url }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="payment_colibrix_gateway_api_base_url" value="{{ payment_colibrix_gateway_api_base_url }}" id="input-api-base-url" class="form-control"/>
+                  <div id="error-api-base-url" class="invalid-feedback"></div>
+                  <div class="form-text">{{ help_api_base_url }}</div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-project-id" class="col-sm-2 col-form-label">{{ entry_project_id }}</label>
+                <div class="col-sm-10">
+                  <input type="text" name="payment_colibrix_gateway_project_id" value="{{ payment_colibrix_gateway_project_id }}" id="input-project-id" class="form-control"/>
+                  <div id="error-project-id" class="invalid-feedback"></div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-api-key" class="col-sm-2 col-form-label">{{ entry_api_key }}</label>
+                <div class="col-sm-10">
+                  <input type="password" name="payment_colibrix_gateway_api_key" value="{{ payment_colibrix_gateway_api_key }}" id="input-api-key" class="form-control" autocomplete="off"/>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-signature-key" class="col-sm-2 col-form-label">{{ entry_signature_key }}</label>
+                <div class="col-sm-10">
+                  <input type="password" name="payment_colibrix_gateway_signature_key" value="{{ payment_colibrix_gateway_signature_key }}" id="input-signature-key" class="form-control" autocomplete="off"/>
+                  <div id="error-credentials" class="invalid-feedback"></div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">{{ entry_test_mode }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="payment_colibrix_gateway_test_mode" value="0"/>
+                    <input type="checkbox" name="payment_colibrix_gateway_test_mode" value="1" class="form-check-input"{% if payment_colibrix_gateway_test_mode %} checked{% endif %}/>
+                  </div>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label class="col-sm-2 col-form-label">{{ entry_debug_mode }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="payment_colibrix_gateway_debug_mode" value="0"/>
+                    <input type="checkbox" name="payment_colibrix_gateway_debug_mode" value="1" class="form-check-input"{% if payment_colibrix_gateway_debug_mode %} checked{% endif %}/>
+                  </div>
+                  <div class="form-text">{{ help_debug_mode }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane fade" id="tab-statuses">
+              <div class="row mb-3">
+                <label for="input-pending-status" class="col-sm-2 col-form-label">{{ entry_pending_status }}</label>
+                <div class="col-sm-10">
+                  <select name="payment_colibrix_gateway_pending_status_id" id="input-pending-status" class="form-select">
+                    {% for order_status in order_statuses %}
+                      <option value="{{ order_status.order_status_id }}"{% if order_status.order_status_id == payment_colibrix_gateway_pending_status_id %} selected{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-paid-status" class="col-sm-2 col-form-label">{{ entry_paid_status }}</label>
+                <div class="col-sm-10">
+                  <select name="payment_colibrix_gateway_paid_status_id" id="input-paid-status" class="form-select">
+                    {% for order_status in order_statuses %}
+                      <option value="{{ order_status.order_status_id }}"{% if order_status.order_status_id == payment_colibrix_gateway_paid_status_id %} selected{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="row mb-3">
+                <label for="input-failed-status" class="col-sm-2 col-form-label">{{ entry_failed_status }}</label>
+                <div class="col-sm-10">
+                  <select name="payment_colibrix_gateway_failed_status_id" id="input-failed-status" class="form-select">
+                    {% for order_status in order_statuses %}
+                      <option value="{{ order_status.order_status_id }}"{% if order_status.order_status_id == payment_colibrix_gateway_failed_status_id %} selected{% endif %}>{{ order_status.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}

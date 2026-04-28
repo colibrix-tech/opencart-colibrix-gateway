@@ -1,0 +1,7 @@
+{
+  "name": "Colibrix Gateway",
+  "version": "1.0.0",
+  "author": "Colibrix",
+  "link": "https://example.com",
+  "type": "payment"
+}

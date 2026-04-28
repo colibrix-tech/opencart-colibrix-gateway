@@ -1,6 +1,6 @@
 <?php
 
-require_once DIR_SYSTEM . 'library/colibrix_gateway/util.php';
+require_once __DIR__ . '/util.php';
 
 class ColibrixGatewayApiClient
 {
