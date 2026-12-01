@@ -2,6 +2,7 @@
 namespace Opencart\Catalog\Controller\Extension\ColibrixGateway\Payment;
 
 require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/api_client.php';
+require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/credentials.php';
 require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/payload_factory.php';
 require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/repository.php';
 require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/token_manager.php';
@@ -11,12 +12,13 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
     private ?\ColibrixGatewayRepository $repository = null;
     private ?\ColibrixGatewayPayloadFactory $payloadFactory = null;
     private ?\ColibrixGatewayTokenManager $tokenManager = null;
-    private ?\ColibrixGatewayApiClient $apiClient = null;
+    private array $apiClients = [];
+    private ?\ColibrixGatewayCredentials $credentials = null;
 
     public function index(): string {
         $this->load->language('extension/colibrix_gateway/payment/colibrix_gateway');
 
-        if (!$this->hasRequiredConfiguration()) {
+        if (!$this->config->get('payment_colibrix_gateway_status')) {
             return '';
         }
 
@@ -33,7 +35,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
         $methods = [];
 
         foreach (['card', 'apm'] as $method) {
-            if (!$this->isMethodEnabled($method)) {
+            if (!$this->getCredentials()->isMethodAvailable($method)) {
                 continue;
             }
 
@@ -94,7 +96,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
         $nonce = isset($this->request->post['nonce']) ? (string)$this->request->post['nonce'] : '';
         $token = isset($this->request->post['token']) ? (string)$this->request->post['token'] : '';
 
-        if (!$this->isMethodEnabled($method) || !$this->hasRequiredConfiguration()) {
+        if (!$this->config->get('payment_colibrix_gateway_status') || !$this->getCredentials()->isMethodAvailable($method)) {
             $this->redirectToCheckout($this->language->get('error_invalid_method'));
             return;
         }
@@ -149,7 +151,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
         ]);
 
         $endpoint = $method === 'card' ? '/payment_page' : '/apm/payment';
-        $apiResponse = $this->getApiClient()->post($endpoint, $payload);
+        $apiResponse = $this->getApiClient($method)->post($endpoint, $payload);
 
         if (empty($apiResponse['success'])) {
             $this->handleStartFailure($orderInfo, $method, $trackingId, $payload, $apiResponse, $this->language->get('error_payment_init'));
@@ -207,7 +209,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
     public function notify(): void {
         $this->load->language('extension/colibrix_gateway/payment/colibrix_gateway');
 
-        $rawBody = file_get_contents('php://input');
+        $rawBody = $this->readRequestBody();
         $signature = $this->getRequestSignature();
 
         if (!is_string($rawBody) || $rawBody === '') {
@@ -215,15 +217,8 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             return;
         }
 
-        if (!$this->hasRequiredConfiguration()) {
-            $this->respond(403, 'not configured');
-            return;
-        }
-
-        $expected = hash('sha256', $rawBody . trim((string)$this->config->get('payment_colibrix_gateway_signature_key')));
-
-        if ($signature === '' || !\ColibrixGatewayUtil::hashEquals($expected, $signature)) {
-            $this->log('error', 'Webhook signature verification failed.');
+        if ($signature === '') {
+            $this->log('error', 'Webhook signature verification failed (missing header).');
             $this->respond(403, 'invalid signature');
             return;
         }
@@ -238,6 +233,26 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
         $normalized = $this->getPayloadFactory()->normalizeWebhookPayload($payload);
         $orderInfo = $this->findOrderForWebhook($normalized);
         $orderId = $orderInfo ? (int)$orderInfo['order_id'] : 0;
+        $existing = $orderId > 0 ? $this->getRepository()->findPaymentByOrderId($orderId) : [];
+        $method = !empty($existing['payment_method']) ? (string)$existing['payment_method'] : '';
+
+        if (!$orderInfo || $method === '') {
+            $this->log('debug', 'Webhook order not found.', $normalized);
+            $this->respond(200, 'ok');
+            return;
+        }
+
+        $signatureKey = $this->getCredentials()->getMethodCredentials($method)['signature_key'];
+
+        if ($signatureKey === '' || !\ColibrixGatewayUtil::hashEquals(hash('sha256', $rawBody . $signatureKey), $signature)) {
+            $this->log('error', 'Webhook signature verification failed.', [
+                'order_id' => $orderId,
+                'method' => $method
+            ]);
+            $this->respond(403, 'invalid signature');
+            return;
+        }
+
         $eventHash = hash('sha256', $rawBody);
 
         if (!$this->getRepository()->storeWebhookEvent($eventHash, $normalized, $orderId, $this->getPayloadFactory()->sanitizeWebhookPayloadForStorage($payload))) {
@@ -245,12 +260,6 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             return;
         }
 
-        if (!$orderInfo) {
-            $this->respond(200, 'ok');
-            return;
-        }
-
-        $existing = $this->getRepository()->findPaymentByOrderId($orderId);
         $incomingStatus = isset($normalized['status']) ? $normalized['status'] : '';
         $effectiveStatus = $this->resolvePaymentStatusTransition($orderInfo, isset($existing['status']) ? $existing['status'] : '', $incomingStatus);
 
@@ -266,7 +275,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
 
         $this->getRepository()->savePayment([
             'order_id' => $orderId,
-            'payment_method' => isset($existing['payment_method']) ? $existing['payment_method'] : '',
+            'payment_method' => $method,
             'tracking_id' => !empty($normalized['tracking_id']) ? $normalized['tracking_id'] : (isset($existing['tracking_id']) ? $existing['tracking_id'] : ''),
             'payment_uid' => !empty($normalized['uid']) ? $normalized['uid'] : (isset($existing['payment_uid']) ? $existing['payment_uid'] : ''),
             'status' => $effectiveStatus !== '' ? $effectiveStatus : (isset($existing['status']) ? $existing['status'] : ''),
@@ -302,6 +311,7 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             ])
         ]);
 
+        $this->releaseSessionOrder((int)$orderInfo['order_id']);
         $this->redirectToCheckout($message);
     }
 
@@ -317,10 +327,11 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             'response_json' => \ColibrixGatewayUtil::encodeJson($this->getPayloadFactory()->sanitizeGatewayResponseForStorage($body))
         ]);
 
+        $this->releaseSessionOrder((int)$orderInfo['order_id']);
         $this->redirectToCheckout($this->language->get('error_payment_redirect'));
     }
 
-    private function getRepository(): \ColibrixGatewayRepository {
+    protected function getRepository(): \ColibrixGatewayRepository {
         if ($this->repository === null) {
             $this->repository = new \ColibrixGatewayRepository($this->registry);
         }
@@ -344,12 +355,13 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
         return $this->tokenManager;
     }
 
-    private function getApiClient(): \ColibrixGatewayApiClient {
-        if ($this->apiClient === null) {
-            $this->apiClient = new \ColibrixGatewayApiClient(
+    protected function getApiClient(string $method): \ColibrixGatewayApiClient {
+        if (!isset($this->apiClients[$method])) {
+            $credentials = $this->getCredentials()->getMethodCredentials($method);
+            $this->apiClients[$method] = new \ColibrixGatewayApiClient(
                 $this->config->get('payment_colibrix_gateway_api_base_url'),
-                $this->config->get('payment_colibrix_gateway_api_key'),
-                $this->config->get('payment_colibrix_gateway_signature_key'),
+                $credentials['api_key'],
+                $credentials['signature_key'],
                 $this->config->get('payment_colibrix_gateway_test_mode'),
                 $this->config->get('payment_colibrix_gateway_debug_mode'),
                 [$this, 'log'],
@@ -357,7 +369,19 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             );
         }
 
-        return $this->apiClient;
+        return $this->apiClients[$method];
+    }
+
+    protected function getCredentials(): \ColibrixGatewayCredentials {
+        if ($this->credentials === null) {
+            $this->credentials = new \ColibrixGatewayCredentials($this->config);
+        }
+
+        return $this->credentials;
+    }
+
+    protected function readRequestBody(): string {
+        return (string)file_get_contents('php://input');
     }
 
     private function getSessionOrderInfo(): array {
@@ -491,6 +515,14 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             'payload_json' => isset($existing['payload_json']) ? $existing['payload_json'] : '',
             'response_json' => isset($existing['response_json']) ? $existing['response_json'] : ''
         ]);
+
+        $this->releaseSessionOrder((int)$orderInfo['order_id']);
+    }
+
+    private function releaseSessionOrder(int $orderId): void {
+        if (isset($this->session->data['order_id']) && (int)$this->session->data['order_id'] === $orderId) {
+            unset($this->session->data['order_id']);
+        }
     }
 
     private function addOrderHistoryIfChanged(int $orderId, int $statusId, string $comment): void {
@@ -517,26 +549,6 @@ class ColibrixGateway extends \Opencart\System\Engine\Controller {
             ENT_QUOTES,
             'UTF-8'
         );
-    }
-
-    private function hasRequiredConfiguration(): bool {
-        return (bool)$this->config->get('payment_colibrix_gateway_status')
-            && (int)$this->config->get('payment_colibrix_gateway_project_id') > 0
-            && trim((string)$this->config->get('payment_colibrix_gateway_api_base_url')) !== ''
-            && trim((string)$this->config->get('payment_colibrix_gateway_api_key')) !== ''
-            && trim((string)$this->config->get('payment_colibrix_gateway_signature_key')) !== '';
-    }
-
-    private function isMethodEnabled(string $method): bool {
-        if ($method === 'card') {
-            return (bool)$this->config->get('payment_colibrix_gateway_card_enabled');
-        }
-
-        if ($method === 'apm') {
-            return (bool)$this->config->get('payment_colibrix_gateway_apm_enabled');
-        }
-
-        return false;
     }
 
     private function getMethodTitle(string $method): string {

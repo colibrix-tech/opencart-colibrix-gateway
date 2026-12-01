@@ -1,5 +1,6 @@
 <?php
 
+require_once __DIR__ . '/credentials.php';
 require_once __DIR__ . '/util.php';
 
 class ColibrixGatewayPayloadFactory
@@ -19,10 +20,12 @@ class ColibrixGatewayPayloadFactory
     {
         $amount = $this->toMinorUnits((float)$orderInfo['total'], (string)$orderInfo['currency_code']);
         $customer = $this->buildCustomerPayload($orderInfo);
+        $credentials = new ColibrixGatewayCredentials($this->config);
+        $projectId = $credentials->getMethodCredentials($method)['project_id'];
 
         if ($method === 'card') {
             return ColibrixGatewayUtil::filterEmpty(array(
-                'project_id' => (int)$this->getConfigValue('colibrix_gateway_project_id'),
+                'project_id' => $projectId,
                 'transaction_type' => 'payment',
                 'test' => (bool)$this->getConfigValue('colibrix_gateway_test_mode'),
                 'notification_url' => (string)$notificationUrl,
@@ -46,7 +49,7 @@ class ColibrixGatewayPayloadFactory
         }
 
         return ColibrixGatewayUtil::filterEmpty(array(
-            'project_id' => (int)$this->getConfigValue('colibrix_gateway_project_id'),
+            'project_id' => $projectId,
             'transaction_type' => 'payment',
             'test' => (bool)$this->getConfigValue('colibrix_gateway_test_mode'),
             'notification_url' => (string)$notificationUrl,

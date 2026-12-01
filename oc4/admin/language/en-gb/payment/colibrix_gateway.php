@@ -12,7 +12,8 @@ $_['text_all_zones'] = 'All Zones';
 
 // Tabs
 $_['tab_general'] = 'General';
-$_['tab_methods'] = 'Methods';
+$_['tab_card'] = 'Card';
+$_['tab_apm'] = 'APM';
 $_['tab_gateway'] = 'Gateway';
 $_['tab_statuses'] = 'Statuses';
 
@@ -46,5 +47,7 @@ $_['error_form'] = 'Warning: Please check the form for errors.';
 $_['error_api_base_url'] = 'API Base URL must be a valid URL.';
 $_['error_api_base_url_https'] = 'API Base URL must use HTTPS outside test mode.';
 $_['error_project_id'] = 'Project ID must be a positive number.';
-$_['error_credentials'] = 'Project ID, API Base URL, API Key, and Signature Key are required when the extension is enabled.';
+$_['text_method_card'] = 'Card';
+$_['text_method_apm'] = 'APM';
+$_['warning_method_credentials'] = '%s is enabled, but its Project ID, API Key or Signature Key is empty. The method is not shown at checkout.';
 $_['error_method_required'] = 'At least one payment method must be enabled.';

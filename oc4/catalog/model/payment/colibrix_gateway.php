@@ -1,6 +1,8 @@
 <?php
 namespace Opencart\Catalog\Model\Extension\ColibrixGateway\Payment;
 
+require_once DIR_EXTENSION . 'colibrix_gateway/system/library/colibrix_gateway/credentials.php';
+
 class ColibrixGateway extends \Opencart\System\Engine\Model {
     public function getMethods(array $address = []): array {
         $this->load->language('extension/colibrix_gateway/payment/colibrix_gateway');
@@ -27,14 +29,9 @@ class ColibrixGateway extends \Opencart\System\Engine\Model {
             return false;
         }
 
-        if ((int)$this->config->get('payment_colibrix_gateway_project_id') <= 0
-            || trim((string)$this->config->get('payment_colibrix_gateway_api_base_url')) === ''
-            || trim((string)$this->config->get('payment_colibrix_gateway_api_key')) === ''
-            || trim((string)$this->config->get('payment_colibrix_gateway_signature_key')) === '') {
-            return false;
-        }
+        $credentials = new \ColibrixGatewayCredentials($this->config);
 
-        if (!$this->config->get('payment_colibrix_gateway_card_enabled') && !$this->config->get('payment_colibrix_gateway_apm_enabled')) {
+        if (!$credentials->isMethodAvailable('card') && !$credentials->isMethodAvailable('apm')) {
             return false;
         }
 
