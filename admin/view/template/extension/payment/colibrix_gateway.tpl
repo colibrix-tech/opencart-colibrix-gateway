@@ -29,7 +29,8 @@
         <form action="<?php echo $action; ?>" method="post" enctype="multipart/form-data" id="form-colibrix-gateway" class="form-horizontal">
           <ul class="nav nav-tabs">
             <li class="active"><a href="#tab-general" data-toggle="tab"><?php echo $tab_general; ?></a></li>
-            <li><a href="#tab-methods" data-toggle="tab"><?php echo $tab_methods; ?></a></li>
+            <li><a href="#tab-card" data-toggle="tab"><?php echo $tab_card; ?></a></li>
+            <li><a href="#tab-apm" data-toggle="tab"><?php echo $tab_apm; ?></a></li>
             <li><a href="#tab-gateway" data-toggle="tab"><?php echo $tab_gateway; ?></a></li>
             <li><a href="#tab-statuses" data-toggle="tab"><?php echo $tab_statuses; ?></a></li>
           </ul>
@@ -62,7 +63,7 @@
                 </div>
               </div>
             </div>
-            <div class="tab-pane" id="tab-methods">
+            <div class="tab-pane" id="tab-card">
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-card-enabled"><?php echo $entry_card_enabled; ?></label>
                 <div class="col-sm-10">
@@ -84,6 +85,27 @@
                   <textarea name="colibrix_gateway_card_description" rows="3" id="input-card-description" class="form-control"><?php echo $esc($colibrix_gateway_card_description); ?></textarea>
                 </div>
               </div>
+              <div class="form-group <?php echo $error_project_id ? 'has-error' : ''; ?>">
+                <label class="col-sm-2 control-label" for="input-project-id"><?php echo $entry_project_id; ?></label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_project_id" value="<?php echo $esc($colibrix_gateway_project_id); ?>" id="input-project-id" class="form-control" />
+                  <?php if ($error_project_id) { ?><div class="text-danger"><?php echo $error_project_id; ?></div><?php } ?>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-api-key"><?php echo $entry_api_key; ?></label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_api_key" value="<?php echo $esc($colibrix_gateway_api_key); ?>" id="input-api-key" class="form-control" autocomplete="new-password" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-signature-key"><?php echo $entry_signature_key; ?></label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_signature_key" value="<?php echo $esc($colibrix_gateway_signature_key); ?>" id="input-signature-key" class="form-control" autocomplete="new-password" />
+                </div>
+              </div>
+            </div>
+            <div class="tab-pane" id="tab-apm">
               <div class="form-group">
                 <label class="col-sm-2 control-label" for="input-apm-enabled"><?php echo $entry_apm_enabled; ?></label>
                 <div class="col-sm-10">
@@ -105,6 +127,25 @@
                   <textarea name="colibrix_gateway_apm_description" rows="3" id="input-apm-description" class="form-control"><?php echo $esc($colibrix_gateway_apm_description); ?></textarea>
                 </div>
               </div>
+              <div class="form-group <?php echo $error_apm_project_id ? 'has-error' : ''; ?>">
+                <label class="col-sm-2 control-label" for="input-apm-credential-project"><?php echo $entry_project_id; ?></label>
+                <div class="col-sm-10">
+                  <input type="text" name="colibrix_gateway_apm_project_id" value="<?php echo $esc($colibrix_gateway_apm_project_id); ?>" id="input-apm-credential-project" class="form-control" />
+                  <?php if ($error_apm_project_id) { ?><div class="text-danger"><?php echo $error_apm_project_id; ?></div><?php } ?>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-apm-credential-api"><?php echo $entry_api_key; ?></label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_apm_api_key" value="<?php echo $esc($colibrix_gateway_apm_api_key); ?>" id="input-apm-credential-api" class="form-control" autocomplete="new-password" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="col-sm-2 control-label" for="input-apm-credential-signature"><?php echo $entry_signature_key; ?></label>
+                <div class="col-sm-10">
+                  <input type="password" name="colibrix_gateway_apm_signature_key" value="<?php echo $esc($colibrix_gateway_apm_signature_key); ?>" id="input-apm-credential-signature" class="form-control" autocomplete="new-password" />
+                </div>
+              </div>
             </div>
             <div class="tab-pane" id="tab-gateway">
               <div class="form-group <?php echo $error_api_base_url ? 'has-error' : ''; ?>">
@@ -112,26 +153,6 @@
                 <div class="col-sm-10">
                   <input type="text" name="colibrix_gateway_api_base_url" value="<?php echo $esc($colibrix_gateway_api_base_url); ?>" id="input-api-base-url" class="form-control" />
                   <?php if ($error_api_base_url) { ?><div class="text-danger"><?php echo $error_api_base_url; ?></div><?php } ?>
-                </div>
-              </div>
-              <div class="form-group <?php echo $error_project_id ? 'has-error' : ''; ?>">
-                <label class="col-sm-2 control-label" for="input-project-id"><?php echo $entry_project_id; ?></label>
-                <div class="col-sm-10">
-                  <input type="text" name="colibrix_gateway_project_id" value="<?php echo $esc($colibrix_gateway_project_id); ?>" id="input-project-id" class="form-control" />
-                  <?php if ($error_project_id) { ?><div class="text-danger"><?php echo $error_project_id; ?></div><?php } ?>
-                </div>
-              </div>
-              <div class="form-group <?php echo $error_credentials ? 'has-error' : ''; ?>">
-                <label class="col-sm-2 control-label" for="input-api-key"><?php echo $entry_api_key; ?></label>
-                <div class="col-sm-10">
-                  <input type="password" name="colibrix_gateway_api_key" value="<?php echo $esc($colibrix_gateway_api_key); ?>" id="input-api-key" class="form-control" autocomplete="off" />
-                </div>
-              </div>
-              <div class="form-group <?php echo $error_credentials ? 'has-error' : ''; ?>">
-                <label class="col-sm-2 control-label" for="input-signature-key"><?php echo $entry_signature_key; ?></label>
-                <div class="col-sm-10">
-                  <input type="password" name="colibrix_gateway_signature_key" value="<?php echo $esc($colibrix_gateway_signature_key); ?>" id="input-signature-key" class="form-control" autocomplete="off" />
-                  <?php if ($error_credentials) { ?><div class="text-danger"><?php echo $error_credentials; ?></div><?php } ?>
                 </div>
               </div>
               <div class="form-group">

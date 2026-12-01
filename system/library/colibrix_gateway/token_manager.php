@@ -1,5 +1,6 @@
 <?php
 
+require_once DIR_SYSTEM . 'library/colibrix_gateway/credentials.php';
 require_once DIR_SYSTEM . 'library/colibrix_gateway/repository.php';
 require_once DIR_SYSTEM . 'library/colibrix_gateway/util.php';
 
@@ -8,12 +9,12 @@ class ColibrixGatewayTokenManager
     const CHECKOUT_TOKEN_TTL = 900;
     const RETURN_TOKEN_TTL = 86400;
 
-    private $config;
+    private $credentials;
     private $repository;
 
     public function __construct($registry, ColibrixGatewayRepository $repository)
     {
-        $this->config = $registry->get('config');
+        $this->credentials = new ColibrixGatewayCredentials($registry->get('config'));
         $this->repository = $repository;
     }
 
@@ -27,7 +28,7 @@ class ColibrixGatewayTokenManager
             (string)$method,
             (int)$expires,
             (string)$nonce
-        ));
+        ), $method);
 
         if (!$this->repository->storeSingleUseToken('checkout', $token, $expires, (int)$orderInfo['order_id'])) {
             return array();
@@ -53,7 +54,7 @@ class ColibrixGatewayTokenManager
             (string)$method,
             (int)$expires,
             (string)$nonce
-        ));
+        ), $method);
 
         if (!ColibrixGatewayUtil::hashEquals($expected, (string)$token)) {
             return false;
@@ -76,7 +77,7 @@ class ColibrixGatewayTokenManager
                 $this->getCustomerIdentity($orderInfo),
                 (string)$method,
                 (int)$expires
-            ))
+            ), $method)
         );
     }
 
@@ -91,20 +92,21 @@ class ColibrixGatewayTokenManager
             $this->getCustomerIdentity($orderInfo),
             (string)$method,
             (int)$expires
-        ));
+        ), $method);
 
         return ColibrixGatewayUtil::hashEquals($expected, (string)$token);
     }
 
-    public function generateSignedToken($purpose, array $parts)
+    public function generateSignedToken($purpose, array $parts, $method)
     {
+        $signatureKey = $this->credentials->getMethodCredentials($method)['signature_key'];
+        if ($signatureKey === '') {
+            return '';
+        }
+
         array_unshift($parts, (string)$purpose);
 
-        return hash_hmac(
-            'sha256',
-            implode('|', array_map('strval', $parts)),
-            trim((string)$this->config->get('colibrix_gateway_signature_key'))
-        );
+        return hash_hmac('sha256', implode('|', array_map('strval', $parts)), $signatureKey);
     }
 
     private function getCustomerIdentity(array $orderInfo)
