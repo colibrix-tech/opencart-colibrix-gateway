@@ -1,6 +1,7 @@
 <?php
 
 require_once DIR_SYSTEM . 'library/colibrix_gateway/api_client.php';
+require_once DIR_SYSTEM . 'library/colibrix_gateway/credentials.php';
 require_once DIR_SYSTEM . 'library/colibrix_gateway/payload_factory.php';
 require_once DIR_SYSTEM . 'library/colibrix_gateway/repository.php';
 require_once DIR_SYSTEM . 'library/colibrix_gateway/token_manager.php';
@@ -11,13 +12,14 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
     private $repository;
     private $payloadFactory;
     private $tokenManager;
-    private $apiClient;
+    private $apiClients = array();
+    private $credentials;
 
     public function index()
     {
         $this->load->language($this->getLanguageRoute());
 
-        if (!$this->hasRequiredConfiguration()) {
+        if (!$this->config->get('colibrix_gateway_status')) {
             return '';
         }
 
@@ -28,7 +30,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
 
         $methods = array();
         foreach (array('card', 'apm') as $method) {
-            if (!$this->isMethodEnabled($method)) {
+            if (!$this->getCredentials()->isMethodAvailable($method)) {
                 continue;
             }
 
@@ -85,7 +87,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         $nonce = isset($this->request->post['nonce']) ? (string)$this->request->post['nonce'] : '';
         $token = isset($this->request->post['token']) ? (string)$this->request->post['token'] : '';
 
-        if (!$this->isMethodEnabled($method) || !$this->hasRequiredConfiguration()) {
+        if (!$this->config->get('colibrix_gateway_status') || !$this->getCredentials()->isMethodAvailable($method)) {
             $this->redirectToCheckout($this->language->get('error_invalid_method'));
             return;
         }
@@ -141,7 +143,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         ));
 
         $endpoint = $method === 'card' ? '/payment_page' : '/apm/payment';
-        $apiResponse = $this->getApiClient()->post($endpoint, $payload);
+        $apiResponse = $this->getApiClient($method)->post($endpoint, $payload);
 
         if (empty($apiResponse['success'])) {
             $this->log('error', 'Payment initialization failed.', array(
@@ -265,7 +267,7 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
     {
         $this->load->language($this->getLanguageRoute());
 
-        $rawBody = file_get_contents('php://input');
+        $rawBody = $this->readRequestBody();
         $signature = $this->getRequestSignature();
 
         if (!is_string($rawBody) || $rawBody === '') {
@@ -273,14 +275,8 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             return;
         }
 
-        if (!$this->hasRequiredConfiguration()) {
-            $this->respond(403, 'not configured');
-            return;
-        }
-
-        $expected = hash('sha256', $rawBody . trim((string)$this->config->get('colibrix_gateway_signature_key')));
-        if ($signature === '' || !ColibrixGatewayUtil::hashEquals($expected, $signature)) {
-            $this->log('error', 'Webhook signature verification failed.');
+        if ($signature === '') {
+            $this->log('error', 'Webhook signature verification failed (missing header).');
             $this->respond(403, 'invalid signature');
             return;
         }
@@ -294,6 +290,25 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         $normalized = $this->getPayloadFactory()->normalizeWebhookPayload($payload);
         $orderInfo = $this->findOrderForWebhook($normalized);
         $orderId = $orderInfo ? (int)$orderInfo['order_id'] : 0;
+        $existing = $orderId > 0 ? $this->getRepository()->findPaymentByOrderId($orderId) : array();
+        $method = !empty($existing['payment_method']) ? (string)$existing['payment_method'] : '';
+
+        if (!$orderInfo || $method === '') {
+            $this->log('debug', 'Webhook order not found.', $normalized);
+            $this->respond(200, 'ok');
+            return;
+        }
+
+        $credentials = $this->getCredentials()->getMethodCredentials($method);
+        $expected = hash('sha256', $rawBody . $credentials['signature_key']);
+        if ($credentials['signature_key'] === '' || !ColibrixGatewayUtil::hashEquals($expected, $signature)) {
+            $this->log('error', 'Webhook signature verification failed.', array(
+                'order_id' => $orderId,
+                'method' => $method
+            ));
+            $this->respond(403, 'invalid signature');
+            return;
+        }
 
         $eventHash = hash('sha256', $rawBody);
         if (!$this->getRepository()->storeWebhookEvent($eventHash, $normalized, $orderId, $this->getPayloadFactory()->sanitizeWebhookPayloadForStorage($payload))) {
@@ -306,18 +321,11 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             return;
         }
 
-        if (!$orderInfo) {
-            $this->log('debug', 'Webhook order not found.', $normalized);
-            $this->respond(200, 'ok');
-            return;
-        }
-
-        $existing = $this->getRepository()->findPaymentByOrderId($orderId);
         $effectiveStatus = $this->applyPaymentStatus($orderInfo, isset($normalized['status']) ? $normalized['status'] : '', isset($existing['status']) ? $existing['status'] : '');
 
         $this->getRepository()->savePayment(array(
             'order_id' => $orderId,
-            'payment_method' => isset($existing['payment_method']) ? $existing['payment_method'] : '',
+            'payment_method' => $method,
             'tracking_id' => !empty($normalized['tracking_id']) ? $normalized['tracking_id'] : (isset($existing['tracking_id']) ? $existing['tracking_id'] : ''),
             'payment_uid' => !empty($normalized['uid']) ? $normalized['uid'] : (isset($existing['payment_uid']) ? $existing['payment_uid'] : ''),
             'status' => $effectiveStatus !== '' ? $effectiveStatus : (isset($existing['status']) ? $existing['status'] : ''),
@@ -366,13 +374,14 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
         return $this->tokenManager;
     }
 
-    protected function getApiClient()
+    protected function getApiClient($method)
     {
-        if ($this->apiClient === null) {
-            $this->apiClient = new ColibrixGatewayApiClient(
+        if (!isset($this->apiClients[$method])) {
+            $credentials = $this->getCredentials()->getMethodCredentials($method);
+            $this->apiClients[$method] = new ColibrixGatewayApiClient(
                 $this->config->get('colibrix_gateway_api_base_url'),
-                $this->config->get('colibrix_gateway_api_key'),
-                $this->config->get('colibrix_gateway_signature_key'),
+                $credentials['api_key'],
+                $credentials['signature_key'],
                 $this->config->get('colibrix_gateway_test_mode'),
                 $this->config->get('colibrix_gateway_debug_mode'),
                 array($this, 'log'),
@@ -380,7 +389,21 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             );
         }
 
-        return $this->apiClient;
+        return $this->apiClients[$method];
+    }
+
+    protected function getCredentials()
+    {
+        if ($this->credentials === null) {
+            $this->credentials = new ColibrixGatewayCredentials($this->config);
+        }
+
+        return $this->credentials;
+    }
+
+    protected function readRequestBody()
+    {
+        return file_get_contents('php://input');
     }
 
     private function getSessionOrderInfo()
@@ -647,28 +670,6 @@ abstract class ControllerColibrixGatewayCatalogPaymentBase extends Controller
             ENT_QUOTES,
             'UTF-8'
         );
-    }
-
-    private function hasRequiredConfiguration()
-    {
-        return (bool)$this->config->get('colibrix_gateway_status')
-            && (int)$this->config->get('colibrix_gateway_project_id') > 0
-            && trim((string)$this->config->get('colibrix_gateway_api_base_url')) !== ''
-            && trim((string)$this->config->get('colibrix_gateway_api_key')) !== ''
-            && trim((string)$this->config->get('colibrix_gateway_signature_key')) !== '';
-    }
-
-    private function isMethodEnabled($method)
-    {
-        if ($method === 'card') {
-            return (bool)$this->config->get('colibrix_gateway_card_enabled');
-        }
-
-        if ($method === 'apm') {
-            return (bool)$this->config->get('colibrix_gateway_apm_enabled');
-        }
-
-        return false;
     }
 
     private function getMethodTitle($method)

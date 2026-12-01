@@ -1,0 +1,15 @@
+{
+    "name": "colibrix/opencart-colibrix-gateway",
+    "description": "Colibrix Gateway payment extension for OpenCart. Composer is used only for the unit tests.",
+    "type": "project",
+    "license": "MIT",
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
