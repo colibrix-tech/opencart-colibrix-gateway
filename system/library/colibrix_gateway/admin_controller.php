@@ -1,11 +1,14 @@
 <?php
 
 require_once DIR_SYSTEM . 'library/colibrix_gateway/repository.php';
+require_once DIR_SYSTEM . 'library/colibrix_gateway/credentials.php';
 
 abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
 {
     protected $languageRoute = 'payment/colibrix_gateway';
     protected $templateRoute = 'payment/colibrix_gateway.tpl';
+
+    const SECRET_MASK = '******';
 
     private $error = array();
 
@@ -19,8 +22,9 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
         $requestMethod = isset($this->request->server['REQUEST_METHOD']) ? $this->request->server['REQUEST_METHOD'] : '';
      
         if (($requestMethod === 'POST') && $this->validate()) {
-            $this->saveSettings($this->request->post);
-            $this->session->data['success'] = $this->language->get('text_success');
+            $settings = $this->withStoredSecrets($this->request->post);
+            $this->saveSettings($settings);
+            $this->session->data['success'] = implode(' ', array_merge(array($this->language->get('text_success')), $this->getCredentialWarnings($settings)));
             $this->response->redirect($this->url->link($this->getExtensionListRoute(), $this->tokenQuery() . $this->extensionTypeQuery(), 'SSL'));
             return;
         }
@@ -70,7 +74,7 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
         $data['error_warning'] = isset($this->error['warning']) ? $this->error['warning'] : '';
         $data['error_api_base_url'] = isset($this->error['api_base_url']) ? $this->error['api_base_url'] : '';
         $data['error_project_id'] = isset($this->error['project_id']) ? $this->error['project_id'] : '';
-        $data['error_credentials'] = isset($this->error['credentials']) ? $this->error['credentials'] : '';
+        $data['error_apm_project_id'] = isset($this->error['apm_project_id']) ? $this->error['apm_project_id'] : '';
 
         $data['breadcrumbs'] = array(
             array(
@@ -104,6 +108,10 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             }
         }
 
+        foreach ($this->getSecretKeys() as $key) {
+            $data[$key] = trim((string)$data[$key]) !== '' ? self::SECRET_MASK : '';
+        }
+
         return $data;
     }
 
@@ -118,6 +126,9 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             : '';
         $projectId = isset($this->request->post['colibrix_gateway_project_id'])
             ? (int)$this->request->post['colibrix_gateway_project_id']
+            : 0;
+        $apmProjectId = isset($this->request->post['colibrix_gateway_apm_project_id'])
+            ? (int)$this->request->post['colibrix_gateway_apm_project_id']
             : 0;
         $enabled = !empty($this->request->post['colibrix_gateway_status']);
         $testMode = !empty($this->request->post['colibrix_gateway_test_mode']);
@@ -137,23 +148,14 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             $this->error['project_id'] = $this->language->get('error_project_id');
         }
 
-        if ($enabled) {
-            $apiKey = isset($this->request->post['colibrix_gateway_api_key']) ? $this->request->post['colibrix_gateway_api_key'] : '';
-            $signatureKey = isset($this->request->post['colibrix_gateway_signature_key']) ? $this->request->post['colibrix_gateway_signature_key'] : '';
-            $missingCredentials = $projectId <= 0
-                || $apiBaseUrl === ''
-                || trim((string)$apiKey) === ''
-                || trim((string)$signatureKey) === '';
-            $noMethod = empty($this->request->post['colibrix_gateway_card_enabled'])
-                && empty($this->request->post['colibrix_gateway_apm_enabled']);
+        if ($apmProjectId < 0) {
+            $this->error['apm_project_id'] = $this->language->get('error_project_id');
+        }
 
-            if ($missingCredentials) {
-                $this->error['credentials'] = $this->language->get('error_credentials');
-            }
-
-            if ($noMethod) {
-                $this->error['warning'] = $this->language->get('error_method_required');
-            }
+        if ($enabled
+            && empty($this->request->post['colibrix_gateway_card_enabled'])
+            && empty($this->request->post['colibrix_gateway_apm_enabled'])) {
+            $this->error['warning'] = $this->language->get('error_method_required');
         }
 
         if ($this->error && empty($this->error['warning'])) {
@@ -177,6 +179,9 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             'colibrix_gateway_project_id' => '',
             'colibrix_gateway_api_key' => '',
             'colibrix_gateway_signature_key' => '',
+            'colibrix_gateway_apm_project_id' => '',
+            'colibrix_gateway_apm_api_key' => '',
+            'colibrix_gateway_apm_signature_key' => '',
             'colibrix_gateway_test_mode' => 0,
             'colibrix_gateway_debug_mode' => 0,
             'colibrix_gateway_pending_status_id' => 1,
@@ -185,6 +190,44 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             'colibrix_gateway_geo_zone_id' => 0,
             'colibrix_gateway_sort_order' => 0
         );
+    }
+
+    protected function getSecretKeys()
+    {
+        return array(
+            'colibrix_gateway_api_key',
+            'colibrix_gateway_signature_key',
+            'colibrix_gateway_apm_api_key',
+            'colibrix_gateway_apm_signature_key'
+        );
+    }
+
+    protected function withStoredSecrets(array $settings)
+    {
+        foreach ($this->getSecretKeys() as $key) {
+            $value = isset($settings[$key]) ? trim((string)$settings[$key]) : '';
+            $settings[$key] = $value === self::SECRET_MASK ? trim((string)$this->getConfigValue($key)) : $value;
+        }
+
+        return $settings;
+    }
+
+    protected function getCredentialWarnings(array $settings)
+    {
+        $config = new Config();
+        foreach ($settings as $key => $value) {
+            $config->set($key, $value);
+        }
+
+        $credentials = new ColibrixGatewayCredentials($config);
+        $warnings = array();
+        foreach (array('card' => 'text_method_card', 'apm' => 'text_method_apm') as $method => $labelKey) {
+            if ($credentials->isMethodEnabled($method) && !$credentials->hasMethodCredentials($method)) {
+                $warnings[] = sprintf($this->language->get('warning_method_credentials'), $this->language->get($labelKey));
+            }
+        }
+
+        return $warnings;
     }
 
     protected function getDefaultPaidStatusId()
@@ -206,7 +249,8 @@ abstract class ControllerColibrixGatewayAdminPaymentBase extends Controller
             'text_home',
             'text_payment',
             'tab_general',
-            'tab_methods',
+            'tab_card',
+            'tab_apm',
             'tab_gateway',
             'tab_statuses',
             'entry_status',

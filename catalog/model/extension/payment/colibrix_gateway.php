@@ -1,5 +1,7 @@
 <?php
 
+require_once DIR_SYSTEM . 'library/colibrix_gateway/credentials.php';
+
 class ModelExtensionPaymentColibrixGateway extends Model
 {
     public function getMethod($address, $total)
@@ -24,14 +26,8 @@ class ModelExtensionPaymentColibrixGateway extends Model
             return false;
         }
 
-        if ((int)$this->getConfigValue('colibrix_gateway_project_id') <= 0
-            || trim((string)$this->getConfigValue('colibrix_gateway_api_base_url')) === ''
-            || trim((string)$this->getConfigValue('colibrix_gateway_api_key')) === ''
-            || trim((string)$this->getConfigValue('colibrix_gateway_signature_key')) === '') {
-            return false;
-        }
-
-        if (!$this->getConfigValue('colibrix_gateway_card_enabled') && !$this->getConfigValue('colibrix_gateway_apm_enabled')) {
+        $credentials = new ColibrixGatewayCredentials($this->config);
+        if (!$credentials->isMethodAvailable('card') && !$credentials->isMethodAvailable('apm')) {
             return false;
         }
 
